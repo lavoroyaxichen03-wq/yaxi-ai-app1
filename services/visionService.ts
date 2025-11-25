@@ -45,16 +45,50 @@ export class VisionService {
   public async startCamera(videoElement: HTMLVideoElement): Promise<void> {
     this.videoElement = videoElement;
     
+    // Prevent re-initialization if stream already exists
+    if (this.videoElement.srcObject) {
+      return;
+    }
+
     try {
+      // Use 'ideal' constraints to be more permissive on different devices
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
-          width: 640, 
-          height: 480,
-          facingMode: 'user'
+          facingMode: 'user',
+          width: { ideal: 640 }, 
+          height: { ideal: 480 }
         } 
       });
+
       this.videoElement.srcObject = stream;
-      await this.videoElement.play();
+      this.videoElement.setAttribute('playsinline', '');
+      this.videoElement.muted = true;
+
+      // Wait for the video to actually load data to prevent "ROI" errors in MediaPipe
+      await new Promise<void>((resolve, reject) => {
+        if (!this.videoElement) return resolve();
+
+        const onLoaded = () => {
+          this.videoElement?.removeEventListener('loadeddata', onLoaded);
+          resolve();
+        };
+
+        if (this.videoElement.readyState >= 2) {
+          resolve();
+        } else {
+          this.videoElement.addEventListener('loadeddata', onLoaded);
+          this.videoElement.addEventListener('error', (e) => reject(e));
+        }
+        
+        // Start playback
+        this.videoElement.play().catch(err => {
+            console.warn("Video play interrupted or failed:", err);
+            // If play fails (e.g. autoplay policy), we might still want to resolve 
+            // if we are just waiting for data, but usually play is required.
+            reject(err);
+        });
+      });
+
     } catch (error) {
       console.error("Camera permission denied or error", error);
       throw error;

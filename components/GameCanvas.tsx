@@ -26,15 +26,31 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, setSco
 
   // Initialize Vision
   useEffect(() => {
+    let isMounted = true;
+
     const initVision = async () => {
-      const vision = VisionService.getInstance();
-      await vision.initialize();
-      if (videoRef.current) {
-        await vision.startCamera(videoRef.current);
+      try {
+        const vision = VisionService.getInstance();
+        await vision.initialize();
+        if (isMounted && videoRef.current) {
+          await vision.startCamera(videoRef.current);
+          if (isMounted) {
+            setGameState('MENU');
+          }
+        }
+      } catch (error) {
+        console.error("Initialization failed:", error);
+        if (isMounted) {
+          setGameState('ERROR');
+        }
       }
-      setGameState('MENU');
     };
+
     initVision();
+
+    return () => {
+      isMounted = false;
+    };
   }, [setGameState]);
 
   // Audio Context (Simple synthesized sounds)
@@ -157,7 +173,6 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, setSco
 
     // Get the latest blade segment
     const head = trailRef.current[trailRef.current.length - 1];
-    const prev = trailRef.current[trailRef.current.length - 2];
     
     // Very simple collision: Check if fruit is close to the latest cursor point
     // A better approach is line-segment vs circle, but point vs circle is okay for high framerate
@@ -257,15 +272,17 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, setSco
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Detect Hand
-    const hand = VisionService.getInstance().detectHands();
-    if (hand) {
-      // Mirror X coordinate because it's a webcam/mirror
-      const x = (1 - hand.x) * canvas.width; 
-      const y = hand.y * canvas.height;
-      
-      cursorRef.current = { x, y };
-      trailRef.current.push({ x, y, timestamp: Date.now() });
+    // Detect Hand only if not loading or error
+    if (gameState !== 'LOADING' && gameState !== 'ERROR') {
+        const hand = VisionService.getInstance().detectHands();
+        if (hand) {
+          // Mirror X coordinate because it's a webcam/mirror
+          const x = (1 - hand.x) * canvas.width; 
+          const y = hand.y * canvas.height;
+          
+          cursorRef.current = { x, y };
+          trailRef.current.push({ x, y, timestamp: Date.now() });
+        }
     }
 
     // Game State Logic

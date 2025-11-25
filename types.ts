@@ -43,4 +43,4 @@ export interface TrailPoint {
   timestamp: number;
 }
 
-export type GameState = 'LOADING' | 'MENU' | 'PLAYING' | 'GAME_OVER';
+export type GameState = 'LOADING' | 'MENU' | 'PLAYING' | 'GAME_OVER' | 'ERROR';

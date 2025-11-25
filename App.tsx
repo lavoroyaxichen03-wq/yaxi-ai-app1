@@ -43,7 +43,24 @@ const App: React.FC = () => {
         <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center z-50">
           <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
           <h2 className="font-arcade text-xl text-blue-400 animate-pulse">Initializing Vision System...</h2>
-          <p className="mt-2 text-slate-400 text-sm">Please allow camera access</p>
+          <p className="mt-2 text-slate-400 text-sm">Please allow camera access.</p>
+          <p className="mt-1 text-slate-500 text-xs">First load may take a moment.</p>
+        </div>
+      )}
+
+      {gameState === 'ERROR' && (
+        <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center z-50 p-6 text-center">
+          <div className="text-red-500 text-6xl mb-4">⚠️</div>
+          <h2 className="font-arcade text-3xl text-red-500 mb-2">Camera Error</h2>
+          <p className="text-slate-300 max-w-md mb-6">
+            We couldn't access your camera. Please ensure you have granted camera permissions and that no other app is using it.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full transition-colors"
+          >
+            RETRY
+          </button>
         </div>
       )}
 
